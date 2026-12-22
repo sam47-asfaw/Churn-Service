@@ -1,0 +1,193 @@
+{
+ "base": -2.120632,
+ "features": [
+  {
+   "name": "tenure_in_months",
+   "label": "Months as a customer",
+   "min": 1,
+   "bins": [
+    [
+     3,
+     "1–3"
+    ],
+    [
+     6,
+     "4–6"
+    ],
+    [
+     12,
+     "7–12"
+    ],
+    [
+     24,
+     "13–24"
+    ],
+    [
+     36,
+     "25–36"
+    ],
+    [
+     48,
+     "37–48"
+    ],
+    [
+     60,
+     "49–60"
+    ],
+    [
+     null,
+     "61 or more"
+    ]
+   ],
+   "effects": {
+    "1–3": 1.106786,
+    "4–6": 0.587872,
+    "7–12": 0.245537,
+    "13–24": -0.137087,
+    "25–36": -0.370732,
+    "37–48": -0.247984,
+    "49–60": -0.496547,
+    "61 or more": -0.386637
+   }
+  },
+  {
+   "name": "number_of_referrals",
+   "label": "Friends referred",
+   "min": 0,
+   "bins": [
+    [
+     0,
+     "none"
+    ],
+    [
+     1,
+     "1"
+    ],
+    [
+     3,
+     "2–3"
+    ],
+    [
+     null,
+     "4 or more"
+    ]
+   ],
+   "effects": {
+    "none": 0.155788,
+    "1": 1.680328,
+    "2–3": -0.192791,
+    "4 or more": -1.395048
+   }
+  },
+  {
+   "name": "number_of_dependents",
+   "label": "Dependents at home",
+   "min": 0,
+   "bins": [
+    [
+     0,
+     "none"
+    ],
+    [
+     null,
+     "1 or more"
+    ]
+   ],
+   "effects": {
+    "none": 0.382969,
+    "1 or more": -1.262834
+   }
+  },
+  {
+   "name": "contract",
+   "label": "Contract",
+   "effects": {
+    "Month-to-Month": 0.957217,
+    "One Year": -0.331062,
+    "Two Year": -1.553839
+   }
+  },
+  {
+   "name": "internet_type",
+   "label": "Internet",
+   "effects": {
+    "Fiber Optic": 0.583582,
+    "Cable": 0.24117,
+    "DSL": -0.094387,
+    "None": -1.210908
+   }
+  },
+  {
+   "name": "payment_method",
+   "label": "Pays by",
+   "effects": {
+    "Bank Withdrawal": 0.168837,
+    "Credit Card": -0.343457,
+    "Mailed Check": 0.70386
+   }
+  },
+  {
+   "name": "paperless_billing",
+   "label": "Paperless billing",
+   "effects": {
+    "Yes": 0.176142,
+    "No": -0.261224
+   }
+  },
+  {
+   "name": "multiple_lines",
+   "label": "Multiple phone lines",
+   "effects": {
+    "Yes": 0.232212,
+    "No": -0.169225
+   }
+  },
+  {
+   "name": "online_security",
+   "label": "Online security",
+   "effects": {
+    "Yes": -0.260415,
+    "No": 0.104283
+   }
+  },
+  {
+   "name": "online_backup",
+   "label": "Online backup",
+   "effects": {
+    "Yes": -0.0564,
+    "No": 0.029924
+   }
+  },
+  {
+   "name": "premium_tech_support",
+   "label": "Premium tech support",
+   "effects": {
+    "Yes": -0.244436,
+    "No": 0.100456
+   }
+  }
+ ],
+ "threshold": 0.41,
+ "metrics": {
+  "customers": 1409,
+  "roc_auc": 0.8894,
+  "average_precision": 0.7372,
+  "accuracy": 0.8183,
+  "precision": 0.6347,
+  "recall": 0.7433,
+  "churn_rate": 0.2654,
+  "churn_by_risk_tenth": [
+   0.0,
+   0.0071,
+   0.0142,
+   0.0638,
+   0.1064,
+   0.1702,
+   0.3759,
+   0.5035,
+   0.5745,
+   0.8429
+  ],
+  "cv_roc_auc": 0.8979
+ }
+}

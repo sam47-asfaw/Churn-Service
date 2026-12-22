@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telecom churn scorer</title>
+<meta name="claude:search" content="A form that estimates how likely a telecom customer is to leave. Change the contract, tenure or services and the chance updates at once, with bars showing what raises and lowers it. Blue and magenta page. Also known as a churn prediction or customer retention demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Will this customer leave?</h1>
+  <p>Describe a telecom customer to see their chance of leaving and what drives it. Or start from a real one the model never saw in training:</p>
+  <div id="presets"></div>
+  <p id="truth" aria-live="polite"></p>
+</header>
+
+<main>
+  <div class="column">
+    <form id="form" autocomplete="off"></form>
+    <section id="contracts">
+      <h2>The same customer on each contract</h2>
+      <ol id="contract-bars" class="bars"></ol>
+      <p class="note">These are patterns among past customers. They do not prove that moving someone to a longer contract would keep them.</p>
+    </section>
+  </div>
+  <div class="column">
+    <section id="result" aria-label="Prediction">
+      <div aria-live="polite">
+        <p id="chance"></p>
+        <h2 id="verdict"></h2>
+      </div>
+      <div id="scale" aria-hidden="true"><i></i><b></b></div>
+      <p id="cutoff" class="note"></p>
+      <p id="error" role="alert"></p>
+    </section>
+    <section id="drivers">
+      <h2>What drives it</h2>
+      <p class="note">Effect on the odds of leaving, compared with the average customer.</p>
+      <div class="key"><span class="down">Lowers</span><span class="up">Raises</span></div>
+      <ol id="factors"></ol>
+    </section>
+  </div>
+</main>
+
+<section id="quality">
+  <div>
+    <h2>How far to trust it</h2>
+    <p id="quality-text"></p>
+    <p>All figures come from one quarter (Q2 2022) at one company in California, so expect a lower score on anyone else's customers.</p>
+  </div>
+  <div>
+    <h3>Customers who really left, by predicted risk</h3>
+    <ol id="tenths" class="bars"></ol>
+  </div>
+</section>
+<script src="/static/score.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#eef2ff);--soft:light-dark(#4a5a80,#a9b6d9);
+--line:light-dark(#d5dbe8,#2a3a66);--field:light-dark(#ffffff,#0f1c40);--panel:light-dark(#eef1f8,#0f1c40);
+--up:light-dark(#e0115f,#f0418a);--down:light-dark(#2a6fdb,#4d8df0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,#chance{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:24px}
+h3{font-size:18px}
+p{margin:0;max-width:65ch}
+ol{list-style:none;margin:0;padding:0}
+header,main,#quality{padding:clamp(24px,3.5vw,44px) max(16px,calc((100vw - 1160px)/2))}
+
+header{background:#0b1f4b;color:#fff;display:grid;gap:12px}
+#presets{display:flex;flex-wrap:wrap;gap:8px}
+#presets button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid #7f93c9;border-radius:6px;background:none;color:#fff;cursor:pointer}
+#presets button:hover{background:#1b3370}
+#presets button[aria-pressed=true]{background:#fff;color:#0b1f4b;border-color:#fff}
+#truth{min-height:1.5em;color:#d3dcf5}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.column{display:grid;gap:clamp(28px,3vw,40px)}
+#contracts,#drivers{display:grid;gap:12px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
+label{display:grid;gap:4px;font-weight:600;font-size:15px;align-content:end}
+input,select{font:16px "Red Hat Text",system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:6px}
+select:disabled{opacity:.5}
+[aria-invalid=true]{border:2px solid var(--up)}
+:focus-visible{outline:3px solid var(--down);outline-offset:2px}
+
+#result{display:grid;gap:10px}
+#result.stale>:not(#error),.stale{opacity:.35}
+#result.stale{opacity:1}
+#chance{font-size:clamp(72px,11vw,120px);line-height:.95;font-variant-numeric:tabular-nums}
+#result.leaves #chance{color:var(--up)}
+#scale{position:relative;height:14px;border-radius:4px;background:var(--panel);margin-top:6px}
+#scale i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--down)}
+#result.leaves #scale i{background:var(--up)}
+#scale b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.note{color:var(--soft);font-size:15px}
+#error{color:var(--up);font-weight:600}
+#error:empty{display:none}
+
+.key,#factors li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) 3.6em;gap:10px;align-items:center}
+.key{font-size:14px;color:var(--soft)}
+.key span{grid-row:1;grid-column:2;display:flex;align-items:center;gap:6px}
+.key .up{justify-self:end}
+.key span::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--down)}
+.key .up::before{background:var(--up)}
+#factors li{padding:5px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.25}
+#factors small{display:block;color:var(--soft);font-size:14px}
+#factors .track{position:relative;height:14px;background:linear-gradient(var(--soft),var(--soft)) center/1px 100% no-repeat}
+#factors .track i{position:absolute;top:0;bottom:0;background:var(--down);right:50%;border-radius:4px 0 0 4px}
+#factors .up .track i{background:var(--up);left:50%;right:auto;border-radius:0 4px 4px 0}
+#factors b,.bars b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+
+#quality{background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+#quality>div{display:grid;gap:12px}
+.bars{display:grid;gap:10px}
+.bars li{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.bars .track{height:20px}
+.bars i{display:block;height:100%;min-width:2px;background:var(--down);border-radius:0 4px 4px 0}
+.bars .on{font-weight:600}
+.bars .leaves i{background:var(--up)}
+#tenths{gap:4px}
+#tenths li{font-size:15px}
+#tenths .track{height:14px}
+
+@media(max-width:760px){
+main,#quality{grid-template-columns:minmax(0,1fr)}
+.column{display:contents}
+#result{order:-1}
+#drivers{order:1}
+#contracts{order:2}
+}
+@media(max-width:420px){.bars li{grid-template-columns:7.5em minmax(0,1fr) 3em}}

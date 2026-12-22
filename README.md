@@ -1,98 +1,97 @@
-# Telecom Customer Churn Service
-#### Data was obtained from kaggle [🙁📡 Telecom Customer Churn Prediction](https://www.kaggle.com/datasets/shilongzhuang/telecom-customer-churn-by-maven-analytics)
-### Problem Statement
-The goal of the project is to identify customers that are at risk of churning. The dataset contains information about customers with a target label of indicating the status of the customer.
-Identifying customers at risk of churning is essential for companies that provide services. Since the problem is to diferentiate among customers that Stayed, Churned or Joined, two classification models are trained and compared and the best performing model is chosen for training and prediction.
+# Telecom churn service
 
-## Table of Contents
+Estimates how likely a telecom customer is to leave, and shows what raises and lowers that chance. It comes with a JSON API and a demo page.
 
-- [ProjectStructure](#projectstructure)
-- [Data](#data)
-- [RunProject](#runproject)
-- [Deployment](#deployment)
-- [Example](#example)
+![The demo page scoring a customer at 87% likely to leave](docs/demo.png)
 
+## Try it
 
-## ProjectStructure
-1. [README](https://github.com/sam47-asfaw/Churn-Service/blob/main/README.md): contains all the information about the project.
+Download [`docs/index.html`](docs/index.html) and open it in a browser. It holds the page and the model, so there is nothing to install.
 
-2. [notebook.ipynb](https://github.com/sam47-asfaw/Churn-Service/blob/main/notebook.ipynb) : contains the following  
- * Data ingestion and preparation
- * Exploratory Data Analysis
- * feature engineering and selection
- * model training, hyperparameter optimization and model selection
+To run the service itself:
 
-3. [model_C=1.0.bin](https://github.com/sam47-asfaw/Churn-Service/blob/main/model_C=1.0.bin) : final model in pickle format
-   
-4. [train.py](https://github.com/sam47-asfaw/Churn-Service/blob/main/train.py): python script that trains the final selected model
-
-
-
-5. [predict.py](https://github.com/sam47-asfaw/Churn-Service/blob/main/predict.py) : flask api that serves the final result of model
-
-6. [requirements.txt](https://github.com/sam47-asfaw/Churn-Service/blob/main/requirements.txt) : file containing the required dependencies that have to be installed for the local enviroment
-
-7. [Dockerfile](https://github.com/sam47-asfaw/Churn-Service/blob/main/Dockerfile) : file with instruction on how to containerize the project.
-
-8. [test.py](https://github.com/sam47-asfaw/Churn-Service/blob/main/test.py) : script used to test the final model
-
-9. [test_data](https://github.com/sam47-asfaw/Churn-Service/blob/main/test_data) : contains json values of records for test purposes 
-
-## Data
-About dataset
-  Identifying customers at risk of churning (leaving or discontinuing the use of a service) is crucial for service providers for several    reasons: revenue retention, customer lifetime value (CLV), customer acquisition costs (CAC), brand loyalty and reputation, operational 
-  efficiency etc.
-  
-Contents
- This dataset contains 2 tables, in CSV format:
-* Only one of the CSV files was used for the project. 
-* The Customer Churn table contains information on all 7,043 customers from a Telecommunications company in California in Q2 2022
-* Each record represents one customer, and contains details about their demographics, location, tenure, subscription services, status for the quarter (joined, stayed, or churned), and more!
-
-## RunProject
-
-#### clone this repository:
-```
-https://github.com/sam47-asfaw/Churn-Service.git
-```
-#### create anaconda enviroment:
-```
-conda acitvate name_of_your_env
-```
-
-#### acivate your enviroment
-```
-conda activate
-```
-
-#### install the dependencies
-cd into your_proj_folder
 ```
 pip install -r requirements.txt
-```
-#### train the model
-```
-python train.py
-```
-#### prediction
-* run the test.ipynb to test final model
-  
-## Deployment
-#### Deploy the model locally:
-* cd into the main_project_folder
-* make sure docker engine is running
-```
-docker build -t your_container_name .
-
-```
-```
-docker run -it --rm -p 8080:8080 your_container_name
-
+python -m churn_service.app
 ```
 
-## Example
-Here is an example of what the output will look like after deployed locally
-![result](https://github.com/sam47-asfaw/Churn-Service/assets/62788450/38cc0f28-933e-475b-b554-2f34ce511c15)
+or with Docker:
 
+```
+docker build -t churn-service .
+docker run --rm -p 8080:8080 churn-service
+```
 
+Then open http://localhost:8080.
 
+## API
+
+`POST /predict` takes one customer, or a list of up to 1,000.
+
+```
+curl -X POST localhost:8080/predict -H 'Content-Type: application/json' -d @examples/churned.json
+```
+
+```
+{
+  "status": "Churned",
+  "will_churn": true,
+  "churn_probability": 0.5987,
+  "threshold": 0.41,
+  "factors": [
+    {"feature": "contract", "label": "Contract", "value": "Month-to-Month", "effect": 0.957217},
+    ...
+  ]
+}
+```
+
+- `status` is `Churned`, `Stayed`, or `Joined` for someone expected to stay who has been a customer for three months or less.
+- `factors` lists all 11 inputs, largest effect first. An effect is in log-odds, compared with the average customer: above zero raises the chance of leaving.
+- Extra fields are ignored. A missing or unusable field gets a 400 response that names it.
+
+`GET /model` returns the inputs, their effects and the test results. `GET /health` is for uptime checks.
+
+## How good is it?
+
+Measured on 1,409 customers held back from training:
+
+| | |
+|---|---|
+| ROC AUC (0.5 is guessing, 1 is perfect) | 0.889 |
+| Share of leavers it catches | 74% |
+| Share of flagged customers who did leave | 63% |
+| Accuracy | 82% |
+
+An earlier version reported 0.989. It used the customer's stated reason for leaving, which is only recorded once they have left. Without that, the same model scored 0.867 at telling leavers from the rest. [`notebooks/why_rebuilt.ipynb`](notebooks/why_rebuilt.ipynb) reproduces this and shows how the inputs were chosen.
+
+Keep in mind:
+
+- The data covers one quarter at one company, so expect a lower score elsewhere.
+- Effects are patterns, not causes. Two-year customers leave less, but that does not prove a two-year contract would keep someone.
+- One pattern looks odd: customers with exactly one referral left far more often than those with none. The data does not say why.
+
+## How it works
+
+The model is a logistic regression over groups, such as "1–3 months" or "One Year". Training writes it to `churn_service/model.json` as a starting point plus one effect per group. Scoring adds those up, so the explanation is the actual calculation, and the running service needs no machine learning libraries.
+
+| Path | |
+|---|---|
+| `churn_service/features.py` | The inputs, and the rules for reading a customer |
+| `churn_service/train.py` | Trains and tests the model, writes `model.json` |
+| `churn_service/model.py` | Scores a customer |
+| `churn_service/app.py`, `static/` | The API and the demo page |
+| `scripts/build_demo.py` | Packs the demo into `docs/index.html` |
+| `data/` | The dataset and its data dictionary |
+
+## Develop
+
+```
+pip install -r requirements-dev.txt
+python -m churn_service.train    # retrain
+python scripts/build_demo.py     # then rebuild the standalone page
+pytest
+```
+
+## Data
+
+[Telecom Customer Churn by Maven Analytics](https://www.kaggle.com/datasets/shilongzhuang/telecom-customer-churn-by-maven-analytics): 7,043 customers of a California telecom company in Q2 2022.

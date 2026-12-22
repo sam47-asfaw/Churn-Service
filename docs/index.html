@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telecom churn scorer</title>
+<meta name="claude:search" content="A form that estimates how likely a telecom customer is to leave. Change the contract, tenure or services and the chance updates at once, with bars showing what raises and lowers it. Blue and magenta page. Also known as a churn prediction or customer retention demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#eef2ff);--soft:light-dark(#4a5a80,#a9b6d9);
+--line:light-dark(#d5dbe8,#2a3a66);--field:light-dark(#ffffff,#0f1c40);--panel:light-dark(#eef1f8,#0f1c40);
+--up:light-dark(#e0115f,#f0418a);--down:light-dark(#2a6fdb,#4d8df0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,#chance{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:24px}
+h3{font-size:18px}
+p{margin:0;max-width:65ch}
+ol{list-style:none;margin:0;padding:0}
+header,main,#quality{padding:clamp(24px,3.5vw,44px) max(16px,calc((100vw - 1160px)/2))}
+
+header{background:#0b1f4b;color:#fff;display:grid;gap:12px}
+#presets{display:flex;flex-wrap:wrap;gap:8px}
+#presets button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid #7f93c9;border-radius:6px;background:none;color:#fff;cursor:pointer}
+#presets button:hover{background:#1b3370}
+#presets button[aria-pressed=true]{background:#fff;color:#0b1f4b;border-color:#fff}
+#truth{min-height:1.5em;color:#d3dcf5}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.column{display:grid;gap:clamp(28px,3vw,40px)}
+#contracts,#drivers{display:grid;gap:12px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
+label{display:grid;gap:4px;font-weight:600;font-size:15px;align-content:end}
+input,select{font:16px "Red Hat Text",system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:6px}
+select:disabled{opacity:.5}
+[aria-invalid=true]{border:2px solid var(--up)}
+:focus-visible{outline:3px solid var(--down);outline-offset:2px}
+
+#result{display:grid;gap:10px}
+#result.stale>:not(#error),.stale{opacity:.35}
+#result.stale{opacity:1}
+#chance{font-size:clamp(72px,11vw,120px);line-height:.95;font-variant-numeric:tabular-nums}
+#result.leaves #chance{color:var(--up)}
+#scale{position:relative;height:14px;border-radius:4px;background:var(--panel);margin-top:6px}
+#scale i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--down)}
+#result.leaves #scale i{background:var(--up)}
+#scale b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.note{color:var(--soft);font-size:15px}
+#error{color:var(--up);font-weight:600}
+#error:empty{display:none}
+
+.key,#factors li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) 3.6em;gap:10px;align-items:center}
+.key{font-size:14px;color:var(--soft)}
+.key span{grid-row:1;grid-column:2;display:flex;align-items:center;gap:6px}
+.key .up{justify-self:end}
+.key span::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--down)}
+.key .up::before{background:var(--up)}
+#factors li{padding:5px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.25}
+#factors small{display:block;color:var(--soft);font-size:14px}
+#factors .track{position:relative;height:14px;background:linear-gradient(var(--soft),var(--soft)) center/1px 100% no-repeat}
+#factors .track i{position:absolute;top:0;bottom:0;background:var(--down);right:50%;border-radius:4px 0 0 4px}
+#factors .up .track i{background:var(--up);left:50%;right:auto;border-radius:0 4px 4px 0}
+#factors b,.bars b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+
+#quality{background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+#quality>div{display:grid;gap:12px}
+.bars{display:grid;gap:10px}
+.bars li{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.bars .track{height:20px}
+.bars i{display:block;height:100%;min-width:2px;background:var(--down);border-radius:0 4px 4px 0}
+.bars .on{font-weight:600}
+.bars .leaves i{background:var(--up)}
+#tenths{gap:4px}
+#tenths li{font-size:15px}
+#tenths .track{height:14px}
+
+@media(max-width:760px){
+main,#quality{grid-template-columns:minmax(0,1fr)}
+.column{display:contents}
+#result{order:-1}
+#drivers{order:1}
+#contracts{order:2}
+}
+@media(max-width:420px){.bars li{grid-template-columns:7.5em minmax(0,1fr) 3em}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Will this customer leave?</h1>
+  <p>Describe a telecom customer to see their chance of leaving and what drives it. Or start from a real one the model never saw in training:</p>
+  <div id="presets"></div>
+  <p id="truth" aria-live="polite"></p>
+</header>
+
+<main>
+  <div class="column">
+    <form id="form" autocomplete="off"></form>
+    <section id="contracts">
+      <h2>The same customer on each contract</h2>
+      <ol id="contract-bars" class="bars"></ol>
+      <p class="note">These are patterns among past customers. They do not prove that moving someone to a longer contract would keep them.</p>
+    </section>
+  </div>
+  <div class="column">
+    <section id="result" aria-label="Prediction">
+      <div aria-live="polite">
+        <p id="chance"></p>
+        <h2 id="verdict"></h2>
+      </div>
+      <div id="scale" aria-hidden="true"><i></i><b></b></div>
+      <p id="cutoff" class="note"></p>
+      <p id="error" role="alert"></p>
+    </section>
+    <section id="drivers">
+      <h2>What drives it</h2>
+      <p class="note">Effect on the odds of leaving, compared with the average customer.</p>
+      <div class="key"><span class="down">Lowers</span><span class="up">Raises</span></div>
+      <ol id="factors"></ol>
+    </section>
+  </div>
+</main>
+
+<section id="quality">
+  <div>
+    <h2>How far to trust it</h2>
+    <p id="quality-text"></p>
+    <p>All figures come from one quarter (Q2 2022) at one company in California, so expect a lower score on anyone else's customers.</p>
+  </div>
+  <div>
+    <h3>Customers who really left, by predicted risk</h3>
+    <ol id="tenths" class="bars"></ol>
+  </div>
+</section>
+<script>window.CHURN_MODEL = {"base": -2.120632, "features": [{"name": "tenure_in_months", "label": "Months as a customer", "min": 1, "bins": [[3, "1–3"], [6, "4–6"], [12, "7–12"], [24, "13–24"], [36, "25–36"], [48, "37–48"], [60, "49–60"], [null, "61 or more"]], "effects": {"1–3": 1.106786, "4–6": 0.587872, "7–12": 0.245537, "13–24": -0.137087, "25–36": -0.370732, "37–48": -0.247984, "49–60": -0.496547, "61 or more": -0.386637}}, {"name": "number_of_referrals", "label": "Friends referred", "min": 0, "bins": [[0, "none"], [1, "1"], [3, "2–3"], [null, "4 or more"]], "effects": {"none": 0.155788, "1": 1.680328, "2–3": -0.192791, "4 or more": -1.395048}}, {"name": "number_of_dependents", "label": "Dependents at home", "min": 0, "bins": [[0, "none"], [null, "1 or more"]], "effects": {"none": 0.382969, "1 or more": -1.262834}}, {"name": "contract", "label": "Contract", "effects": {"Month-to-Month": 0.957217, "One Year": -0.331062, "Two Year": -1.553839}}, {"name": "internet_type", "label": "Internet", "effects": {"Fiber Optic": 0.583582, "Cable": 0.24117, "DSL": -0.094387, "None": -1.210908}}, {"name": "payment_method", "label": "Pays by", "effects": {"Bank Withdrawal": 0.168837, "Credit Card": -0.343457, "Mailed Check": 0.70386}}, {"name": "paperless_billing", "label": "Paperless billing", "effects": {"Yes": 0.176142, "No": -0.261224}}, {"name": "multiple_lines", "label": "Multiple phone lines", "effects": {"Yes": 0.232212, "No": -0.169225}}, {"name": "online_security", "label": "Online security", "effects": {"Yes": -0.260415, "No": 0.104283}}, {"name": "online_backup", "label": "Online backup", "effects": {"Yes": -0.0564, "No": 0.029924}}, {"name": "premium_tech_support", "label": "Premium tech support", "effects": {"Yes": -0.244436, "No": 0.100456}}], "threshold": 0.41, "metrics": {"customers": 1409, "roc_auc": 0.8894, "average_precision": 0.7372, "accuracy": 0.8183, "precision": 0.6347, "recall": 0.7433, "churn_rate": 0.2654, "churn_by_risk_tenth": [0.0, 0.0071, 0.0142, 0.0638, 0.1064, 0.1702, 0.3759, 0.5035, 0.5745, 0.8429], "cv_roc_auc": 0.8979}};</script>
+<script>
+// The same calculation as model.py, for the copy of the demo that runs without a server.
+// tests/test_demo.py checks that both give the same answers.
+function scoreCustomer(model, customer) {
+  const c = { ...customer }, fields = {}, factors = [];
+  if (c.internet_type === "None") c.online_security = c.online_backup = c.premium_tech_support = "No";
+  for (const f of model.features) {
+    let group = c[f.name];
+    if (group == null) { fields[f.name] = "is required"; continue; }
+    if (f.bins) {
+      if (!Number.isInteger(group)) { fields[f.name] = "must be a whole number"; continue; }
+      if (group < f.min) { fields[f.name] = `must be ${f.min} or more`; continue; }
+      group = f.bins.find(([top]) => top === null || group <= top)[1];
+    } else if (!(group in f.effects)) { fields[f.name] = `must be one of: ${Object.keys(f.effects).join(", ")}`; continue; }
+    factors.push({ feature: f.name, label: f.label, value: group, effect: f.effects[group] });
+  }
+  if (Object.keys(fields).length) throw Object.assign(new Error("Invalid customer"), { fields });
+  const sum = factors.reduce((total, f) => total + f.effect, model.base);
+  const p = 1 / (1 + Math.exp(-sum)), leaves = p >= model.threshold;
+  return {
+    status: leaves ? "Churned" : c.tenure_in_months <= 3 ? "Joined" : "Stayed",
+    will_churn: leaves,
+    churn_probability: Math.round(p * 1e4) / 1e4,
+    threshold: model.threshold,
+    factors: factors.sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect)),
+  };
+}
+if (typeof module !== "undefined") module.exports = { scoreCustomer };
+</script>
+<script>
+{
+  // Real customers from the held-out test set, so the model never trained on them.
+  const PRESETS = [
+    { name: "Fiber, monthly", truth: "This customer really left.",
+      values: { tenure_in_months: 32, number_of_referrals: 1, number_of_dependents: 0, contract: "Month-to-Month", internet_type: "Fiber Optic", payment_method: "Bank Withdrawal", paperless_billing: "Yes", multiple_lines: "Yes", online_security: "No", online_backup: "No", premium_tech_support: "No" } },
+    { name: "Four years in", truth: "This customer really stayed.",
+      values: { tenure_in_months: 51, number_of_referrals: 2, number_of_dependents: 0, contract: "One Year", internet_type: "DSL", payment_method: "Credit Card", paperless_billing: "Yes", multiple_lines: "No", online_security: "Yes", online_backup: "Yes", premium_tech_support: "Yes" } },
+    { name: "Brand new", truth: "This customer had just joined, and was still there at the end of the quarter.",
+      values: { tenure_in_months: 2, number_of_referrals: 0, number_of_dependents: 0, contract: "Month-to-Month", internet_type: "None", payment_method: "Credit Card", paperless_billing: "No", multiple_lines: "No", online_security: "No", online_backup: "No", premium_tech_support: "No" } },
+    { name: "One it gets wrong", truth: "This customer really left. The model missed it.",
+      values: { tenure_in_months: 28, number_of_referrals: 0, number_of_dependents: 3, contract: "Month-to-Month", internet_type: "Fiber Optic", payment_method: "Bank Withdrawal", paperless_billing: "Yes", multiple_lines: "Yes", online_security: "No", online_backup: "No", premium_tech_support: "Yes" } },
+  ];
+  const NEEDS_INTERNET = ["online_security", "online_backup", "premium_tech_support"];
+  const VERDICTS = { Churned: "Likely to leave", Stayed: "Likely to stay", Joined: "New, and likely to stay" };
+  const $ = id => document.getElementById(id);
+  const percent = p => p > 0 && p < 0.01 ? "<1%" : Math.round(p * 100) + "%";
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem("churn-customer")); } catch { return null; } },
+    set(v) { try { localStorage.setItem("churn-customer", JSON.stringify(v)); } catch { /* private window */ } },
+  };
+  let model, latest = 0;
+
+  // With the service running, ask it. In the standalone page the model is embedded.
+  async function predict(customers) {
+    if (window.CHURN_MODEL) return customers.map(c => scoreCustomer(model, c));
+    const response = await fetch("/predict", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customers),
+    });
+    const body = await response.json();
+    if (!response.ok) throw Object.assign(new Error(body.error), { fields: body.fields });
+    return body;
+  }
+
+  function buildForm() {
+    $("form").innerHTML = model.features.map(f => `<label for="${f.name}">${f.label}${f.bins
+      ? `<input id="${f.name}" type="number" inputmode="numeric" min="${f.min}" step="1">`
+      : `<select id="${f.name}">${Object.keys(f.effects).map(o => `<option>${o}</option>`).join("")}</select>`}</label>`).join("");
+    $("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p.name}</button>`).join("");
+  }
+
+  function readForm() {
+    return Object.fromEntries(model.features.map(f => {
+      const value = $(f.name).value;
+      return [f.name, f.bins ? (value === "" ? null : Number(value)) : value];
+    }));
+  }
+
+  function fillForm(values) {
+    for (const f of model.features) if (values[f.name] != null) $(f.name).value = values[f.name];
+  }
+
+  function showResult(r) {
+    const p = r.churn_probability;
+    $("result").className = r.will_churn ? "leaves" : "";
+    $("chance").textContent = percent(p);
+    $("verdict").textContent = VERDICTS[r.status];
+    $("scale").firstElementChild.style.width = p * 100 + "%";
+    $("scale").lastElementChild.style.left = r.threshold * 100 + "%";
+    $("cutoff").textContent = `Chance of leaving. ${percent(r.threshold)} or more counts as likely to leave.`;
+    const widest = Math.max(...model.features.flatMap(f => Object.values(f.effects).map(Math.abs)));
+    $("factors").innerHTML = r.factors.map(f => `<li class="${f.effect > 0 ? "up" : "down"}">
+      <span>${f.label}<small>${f.value}</small></span>
+      <span class="track"><i style="width:${Math.abs(f.effect) / widest * 50}%"></i></span>
+      <b>×${Math.exp(f.effect).toFixed(1)}</b></li>`).join("");
+  }
+
+  const bar = (label, value, classes = "") =>
+    `<li class="${classes}"><span>${label}</span><span class="track"><i style="width:${value * 100}%"></i></span><b>${percent(value)}</b></li>`;
+
+  async function update() {
+    const turn = ++latest, customer = readForm();
+    for (const name of NEEDS_INTERNET) {
+      $(name).disabled = customer.internet_type === "None";
+      if ($(name).disabled) $(name).value = customer[name] = "No";
+    }
+    const same = PRESETS.findIndex(p => Object.entries(p.values).every(([k, v]) => customer[k] === v));
+    for (const b of $("presets").children) b.setAttribute("aria-pressed", Number(b.dataset.i) === same);
+    $("truth").textContent = same < 0 ? "" : PRESETS[same].truth;
+
+    const contracts = Object.keys(model.features.find(f => f.name === "contract").effects);
+    let results, problem = null;
+    try {
+      results = await predict([customer, ...contracts.map(contract => ({ ...customer, contract }))]);
+    } catch (error) { problem = error; }
+    if (turn !== latest) return; // A newer change is already being scored.
+
+    const fields = problem?.fields ?? {};
+    for (const f of model.features) $(f.name).setAttribute("aria-invalid", f.name in fields);
+    $("error").textContent = !problem ? "" : problem.fields
+      ? Object.entries(fields).map(([k, why]) => `${model.features.find(f => f.name === k)?.label ?? k} ${why}.`).join(" ")
+      : "Could not reach the service. Check that it is running, then change a field to try again.";
+    $("result").classList.toggle("stale", !!problem);
+    for (const id of ["drivers", "contracts"]) $(id).classList.toggle("stale", !!problem);
+    if (problem) return;
+    showResult(results[0]);
+    $("contract-bars").innerHTML = contracts.map((c, i) => bar(c, results[i + 1].churn_probability,
+      `${c === customer.contract ? "on" : ""} ${results[i + 1].will_churn ? "leaves" : ""}`)).join("");
+    store.set(customer);
+  }
+
+  function showQuality() {
+    const m = model.metrics, n = x => Math.round(x * 100);
+    $("quality-text").textContent = `Tested on ${m.customers.toLocaleString("en-US")} customers it never saw. It caught ${n(m.recall)} of every 100 who left, and of every 100 it flagged, ${n(m.precision)} did leave. Its ranking score (ROC AUC) is ${m.roc_auc.toFixed(2)}, where 0.5 is guessing and 1 is perfect.`;
+    $("tenths").innerHTML = m.churn_by_risk_tenth.map((v, i) =>
+      bar(i === 0 ? "Lowest tenth" : i === 9 ? "Highest tenth" : "", v)).reverse().join("");
+  }
+
+  async function start() {
+    model = window.CHURN_MODEL ?? await (await fetch("/model")).json();
+    buildForm();
+    showQuality();
+    fillForm({ ...PRESETS[0].values, ...store.get() });
+    $("form").addEventListener("input", update);
+    $("form").addEventListener("submit", e => e.preventDefault());
+    $("presets").addEventListener("click", e => {
+      const button = e.target.closest("button");
+      if (button) { fillForm(PRESETS[button.dataset.i].values); update(); }
+    });
+    await update();
+  }
+  start();
+}
+</script>
+</body>
+</html>
